@@ -1,6 +1,6 @@
 const React = require('react')
 const ReactDOM = require('react-dom')
-const Dialog = require('electron').remote.dialog
+const { ipcRenderer } = require('electron')
 const RaisedButton = require('material-ui').RaisedButton
 const FlatButton = require('material-ui').FlatButton
 const RadioButton = require('material-ui').RadioButton
@@ -65,24 +65,13 @@ class iOSComponent extends React.Component {
   // action
 
   handleSelectAuthCert() {
-    const options = {
-      title: 'Select Apple Push Certificate',
-      properties: ['openFile'],
-      filters: [
-        {
-          name: 'PKCS #12',
-          extensions: ['p12']
-        }
-      ]
-    }
-
-    Dialog.showOpenDialog(options, (paths) => {
-      const path = paths[0]
-      const names = path.split('/')
+    ipcRenderer.invoke('dialog:openAuthCert').then((filePath) => {
+      if (!filePath) return
+      const names = filePath.split('/')
       const name = names[names.length-1]
-      
+
       const authCert = Object.assign(this.state.authCert, {
-        file: path,
+        file: filePath,
         name: name,
       })
       this.setState({
@@ -92,24 +81,13 @@ class iOSComponent extends React.Component {
   }
 
   handleSelectAuthToken() {
-    const options = {
-      title: 'Select Apple Push Authentication Token',
-      properties: ['openFile'],
-      filters: [
-        {
-          name: 'Auth Key',
-          extensions: ['p8']
-        }
-      ]
-    }
-
-    Dialog.showOpenDialog(options, (paths) => {
-      const path = paths[0]
-      const names = path.split('/')
+    ipcRenderer.invoke('dialog:openAuthToken').then((filePath) => {
+      if (!filePath) return
+      const names = filePath.split('/')
       const name = names[names.length-1]
 
       const authToken = Object.assign(this.state.authToken, {
-        file: path,
+        file: filePath,
         name: name,
       })
       this.setState({

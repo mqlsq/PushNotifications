@@ -1,7 +1,9 @@
-const {app, BrowserWindow} = require('electron')
+const {app, BrowserWindow, ipcMain, dialog, Menu} = require('electron')
 const path = require('path')
-const url = require('url')
-const Menu = require('electron').Menu
+const Store = require('electron-store')
+
+// Initialize store in main process to register IPC handlers for renderer
+const store = new Store()
 
 // global
 let win
@@ -9,21 +11,19 @@ let win
 process.env['ELECTRON_DISABLE_SECURITY_WARNINGS'] = 'true';
 
 function createWindow () {
-   win = new BrowserWindow({
+  win = new BrowserWindow({
     title: 'Push Notifications Tester',
-    width: 800, 
+    width: 800,
     height: 700,
-    icon: __dirname + '/Icon/Icon.icns',
+    icon: path.join(__dirname, 'Icon/Icon.icns'),
     webPreferences: {
-      nodeIntegration: true
+      nodeIntegration: true,
+      contextIsolation: false
     }
   })
 
-  win.loadURL(url.format({
-    pathname: path.join(__dirname, 'index.html'),
-    protocol: 'file:',
-    slashes: true
-  }))
+  win.loadFile('index.html')
+  win.webContents.openDevTools()
 
   win.on('closed', () => {
     win = null
@@ -32,7 +32,7 @@ function createWindow () {
   createMenu()
 }
 
-app.on('ready', createWindow)
+app.whenReady().then(createWindow)
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
@@ -44,6 +44,31 @@ app.on('activate', () => {
   if (win === null) {
     createWindow()
   }
+})
+
+// IPC handlers for file dialogs (replaces removed `remote` module)
+ipcMain.handle('dialog:openAuthCert', async () => {
+  const result = await dialog.showOpenDialog(win, {
+    title: 'Select Apple Push Certificate',
+    properties: ['openFile'],
+    filters: [
+      { name: 'PKCS #12', extensions: ['p12'] }
+    ]
+  })
+  if (result.canceled || result.filePaths.length === 0) return null
+  return result.filePaths[0]
+})
+
+ipcMain.handle('dialog:openAuthToken', async () => {
+  const result = await dialog.showOpenDialog(win, {
+    title: 'Select Apple Push Authentication Token',
+    properties: ['openFile'],
+    filters: [
+      { name: 'Auth Key', extensions: ['p8'] }
+    ]
+  })
+  if (result.canceled || result.filePaths.length === 0) return null
+  return result.filePaths[0]
 })
 
 // https://pracucci.com/atom-electron-enable-copy-and-paste.html
@@ -76,39 +101,13 @@ function createMenu() {
   const edit = {
     label: "Edit",
     submenu: [
-      {
-        label: "Undo",
-        accelerator: "CmdOrCtrl+Z",
-        selector: "undo:"
-      },
-      {
-        label: "Redo",
-        accelerator: "Shift+CmdOrCtrl+Z",
-        selector: "redo:"
-      },
-      {
-        type: "separator"
-      },
-      {
-        label: "Cut",
-        accelerator: "CmdOrCtrl+X",
-        selector: "cut:"
-      },
-      {
-        label: "Copy",
-        accelerator: "CmdOrCtrl+C",
-        selector: "copy:"
-      },
-      {
-        label: "Paste",
-        accelerator: "CmdOrCtrl+V",
-        selector: "paste:"
-      },
-      {
-        label: "Select All",
-        accelerator: "CmdOrCtrl+A",
-        selector: "selectAll:"
-      }
+      { role: "undo" },
+      { role: "redo" },
+      { type: "separator" },
+      { role: "cut" },
+      { role: "copy" },
+      { role: "paste" },
+      { role: "selectAll" }
     ]
   }
 

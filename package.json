@@ -1,7 +1,7 @@
 {
   "name": "push_notifications",
   "productName": "PushNotifications",
-  "version": "1.7.10",
+  "version": "1.8.0",
   "description": "A macOS, Linux, Windows app to test push notifications on iOS and Android",
   "main": "main.js",
   "repository": "https://github.com/onmyway133/PushNotifications",
@@ -17,11 +17,24 @@
     "buildVersion": "5",
     "productName": "Push Notifications",
     "icon": "./Icon/Icon.icns",
+    "afterSign": "afterSignHook.js",
     "mac": {
       "category": "public.app-category.productivity",
       "target": [
-        "dmg",
-        "zip"
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
       ]
     },
     "win": {
@@ -36,7 +49,7 @@
   },
   "dependencies": {
     "apn": "node-apn/node-apn#master",
-    "electron-store": "^2.0.0",
+    "electron-store": "^7.0.3",
     "fs-extra": "^8.1.0",
     "material-ui": "0.20.1",
     "node-fetch": "^1.7.2",
@@ -45,7 +58,8 @@
     "react-tap-event-plugin": "3.0.2"
   },
   "devDependencies": {
-    "electron": "^6.1.12",
-    "electron-builder": "22.7.0"
+    "@electron/notarize": "^2.5.0",
+    "electron": "^43.0.0",
+    "electron-builder": "^26.15.3"
   }
 }

@@ -23,14 +23,20 @@ class InputComponent extends React.Component {
       platform: 'ios'
     }
 
+    this.lastState = {
+      ios: null,
+      android: null
+    }
+
     this.handlePlatformChange = this.handlePlatformChange.bind(this)
   }
 
-  componentWillMount() {
+  async componentDidMount() {
     this.lastState = {
-      ios: store.get('ios'),
-      android: store.get('android')
+      ios: await store.get('ios'),
+      android: await store.get('android')
     }
+    this.forceUpdate()
   }
 
   render() {

@@ -1,74 +1,33 @@
-'use strict';
+const path = require('path');
+const fs = require('fs');
+const { notarize } = require('@electron/notarize');
 
-function _asyncToGenerator(fn) { return function () { var gen = fn.apply(this, arguments); return new Promise(function (resolve, reject) { function step(key, arg) { try { var info = gen[key](arg); var value = info.value; } catch (error) { reject(error); return; } if (info.done) { resolve(value); } else { return Promise.resolve(value).then(function (value) { step("next", value); }, function (err) { step("throw", err); }); } } return step("next"); }); }; }
+module.exports = async function (context) {
+  if (process.platform !== 'darwin') {
+    return;
+  }
 
-var fs = require('fs');
-var path = require('path');
-var electron_notarize = require('electron-notarize');
+  console.log('afterSign hook triggered', context);
 
-module.exports = function () {
-    var _ref = _asyncToGenerator( /*#__PURE__*/regeneratorRuntime.mark(function _callee(params) {
-        var appId, appPath;
-        return regeneratorRuntime.wrap(function _callee$(_context) {
-            while (1) {
-                switch (_context.prev = _context.next) {
-                    case 0:
-                        if (!(process.platform !== 'darwin')) {
-                            _context.next = 2;
-                            break;
-                        }
+  const appId = 'com.onmyway133.PushNotifications';
+  const appPath = path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`);
 
-                        return _context.abrupt('return');
+  if (!fs.existsSync(appPath)) {
+    throw new Error('Cannot find application at: ' + appPath);
+  }
 
-                    case 2:
-                        console.log('afterSign hook triggered', params);
+  console.log(`Notarizing ${appId} found at ${appPath}`);
 
-                        appId = 'com.onmyway133.PushNotifications';
-                        appPath = path.join(params.appOutDir, params.packager.appInfo.productFilename + '.app');
+  try {
+    await notarize({
+      appPath: appPath,
+      appleId: process.env.appleId,
+      appleIdPassword: process.env.appleIdPassword,
+      teamId: process.env.appleTeamId,
+    });
+  } catch (error) {
+    console.error(error);
+  }
 
-                        if (fs.existsSync(appPath)) {
-                            _context.next = 7;
-                            break;
-                        }
-
-                        throw new Error('Cannot find application at: ' + appPath);
-
-                    case 7:
-
-                        console.log('Notarizing ' + appId + ' found at ' + appPath);
-
-                        _context.prev = 8;
-                        _context.next = 11;
-                        return electron_notarize.notarize({
-                            appBundleId: appId,
-                            appPath: appPath,
-                            appleId: process.env.appleId,
-                            appleIdPassword: process.env.appleIdPassword
-                        });
-
-                    case 11:
-                        _context.next = 16;
-                        break;
-
-                    case 13:
-                        _context.prev = 13;
-                        _context.t0 = _context['catch'](8);
-
-                        console.error(_context.t0);
-
-                    case 16:
-
-                        console.log('Done notarizing ' + appId);
-
-                    case 17:
-                    case 'end':
-                        return _context.stop();
-                }
-            }
-        }, _callee, this, [[8, 13]]);
-    }));
-
-    return function (_x) {
-        return _ref.apply(this, arguments);
-    };
-}();
+  console.log(`Done notarizing ${appId}`);
+};
